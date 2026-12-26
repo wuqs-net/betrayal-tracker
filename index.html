@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山屋惊魂 · 角色数值指示器 (Betrayal at House on the Hill)</title>
+  <meta name="description" content="电子版《山屋惊魂》（Betrayal at House on the Hill 第二版）五边形角色数值指示器，支持全部12位探索者、正反翻面与速度/力量/理智/知识上下调节。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 60,24 49,58 15,58 4,24' fill='%235b4363' stroke='%23e2dce8' stroke-width='3'/%3E%3Ccircle cx='32' cy='34' r='13' fill='%23a8479e' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111318;
+      --card: #1a1d24;
+      --border: #2c313c;
+      --card-border: #252a34;
+      --fg: #eceff4;
+      --muted: #98a2b3;
+      --primary: #4f8cff;
+      --primary-fg: #ffffff;
+      --secondary: #242934;
+      --secondary-fg: #e5e9f0;
+      --success: #4ade80;
+      --warning: #fbbf24;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f5f8;
+      --card: #ffffff;
+      --border: #d8dde6;
+      --card-border: #e5e8ef;
+      --fg: #181c24;
+      --muted: #5d6778;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #eef1f6;
+      --secondary-fg: #1f2430;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    /* Layout Container */
+    .app-shell {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .app-shell { padding: 20px; gap: 16px; }
+    }
+
+    .panel {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* Header */
+    .header-panel {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .header-panel { padding: 16px; }
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 4px rgba(148, 163, 184, 0.35);
+    }
+
+    .brand-text { min-width: 0; }
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (min-width: 640px) {
+      .brand-title { font-size: 18px; }
+    }
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 640px) {
+      .toolbar-actions { gap: 8px; }
+    }
+
+    .ui-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: var(--secondary);
+      color: var(--secondary-fg);
+      border: 1px solid var(--border);
+      transition: transform 0.1s ease, opacity 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+    .ui-btn:hover:not(:disabled) { opacity: 0.88; }
+    .ui-btn:active:not(:disabled) { transform: scale(0.94); }
+    .ui-btn:disabled { opacity: 0.34; cursor: not-allowed; }
+    .ui-btn-icon { padding: 6px; width: 32px; height: 32px; }
+
+    /* Character Strip */
+    .char-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .char-strip::-webkit-scrollbar { display: none; }
+    @media (min-width: 640px) {
+      .char-strip { flex-wrap: wrap; overflow-x: visible; }
+    }
+
+    .char-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .char-pill:hover { background-color: var(--secondary); }
+    .char-pill:active { transform: scale(0.95); }
+    .char-pill.active {
+      background-color: var(--primary);
+      color: var(--primary-fg);
+      border-color: transparent;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    .char-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (min-width: 960px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+    }
+
+    /* Left Card Stage */
+    .card-panel {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @media (min-width: 640px) {
+      .card-panel { padding: 16px; }
+    }
+
+    .card-stage {
+      perspective: 1200px;
+      width: 100%;
+      max-width: 490px;
+      margin: 0 auto;
+    }
+    .card-flipper {
+      width: 100%;
+      transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .card-flipper.flipping-out { transform: rotateY(90deg) scale(0.95); }
+    .card-flipper.flipping-in { transform: rotateY(-90deg) scale(0.95); transition: none; }
+
+    #pentagon-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .card-hint {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .card-hint strong { color: var(--fg); font-weight: 600; }
+
+    /* Interactive SVG Elements */
+    .track-slot { cursor: pointer; }
+    .track-slot .slot-hover { opacity: 0; transition: opacity 0.14s ease; }
+    .track-slot:hover .slot-hover { opacity: 1; }
+    .clip-handle { cursor: grab; touch-action: none; }
+    .clip-handle.dragging { cursor: grabbing; }
+    .clip-handle:hover .clip-rim { stroke: rgba(255, 255, 255, 0.42); }
+    .clip-handle.dragging .clip-rim { stroke: #d9f99d; stroke-width: 1.8; }
+
+    /* Right Controls Column */
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .stepper-grid { gap: 12px; }
+    }
+
+    .trait-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .trait-card { padding: 12px; }
+    }
+
+    .trait-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .trait-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .trait-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+    .trait-cn { font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .trait-en { font-size: 12px; color: var(--muted); font-weight: 500; display: none; }
+    @media (min-width: 640px) {
+      .trait-en { display: inline; }
+    }
+    .trait-diff {
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background-color: var(--secondary);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .trait-diff.pos { color: var(--success); font-weight: 600; }
+    .trait-diff.neg { color: var(--warning); font-weight: 600; }
+    .trait-meta {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .step-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--secondary);
+      color: var(--secondary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    @media (min-width: 640px) {
+      .step-btn { width: 44px; height: 44px; }
+    }
+    .step-btn:hover:not(:disabled) { opacity: 0.88; }
+    .step-btn:active:not(:disabled) { transform: scale(0.92); }
+    .step-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+    .val-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+    }
+    .val-big {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-unit {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .mini-track {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding-top: 6px;
+      border-top: 1px solid var(--card-border);
+    }
+    .mini-slot {
+      flex: 1;
+      height: 24px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .mini-slot:hover { background-color: var(--secondary); color: var(--fg); }
+    .mini-slot.start { color: var(--success); font-weight: 700; }
+    .mini-slot.active {
+      background-color: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Utility Panel */
+    .utility-panel {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .utility-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .utility-label { font-size: 12px; color: var(--muted); }
+    .utility-btns { display: flex; align-items: center; gap: 8px; }
+    .damage-note {
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .damage-note strong { color: var(--fg); }
+
+    /* Dossier Details */
+    .dossier summary {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+    .dossier summary::-webkit-details-marker { display: none; }
+    .dossier-summary-left { display: flex; align-items: center; gap: 8px; }
+    .dossier-sub { font-weight: 400; color: var(--muted); }
+    .dossier-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .dossier[open] .dossier-chevron { transform: rotate(180deg); }
+    .dossier-grid {
+      padding: 8px 14px 12px;
+      border-top: 1px solid var(--card-border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+    @media (min-width: 640px) {
+      .dossier-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .dossier-item {
+      padding: 8px;
+      border-radius: 9px;
+      background-color: var(--bg);
+      border: 1px solid var(--card-border);
+    }
+    .dossier-k { color: var(--muted); }
+    .dossier-v { font-weight: 600; margin-top: 2px; }
+
+    .hidden { display: none !important; }
+    .icon-sm { width: 14px; height: 14px; flex-shrink: 0; }
+    .icon-md { width: 16px; height: 16px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Top Header & Character Switcher Bar -->
+    <header class="panel header-panel">
+      <div class="header-top">
+        <div class="brand">
+          <span id="header-color-dot" class="brand-dot"></span>
+          <div class="brand-text">
+            <h1 class="brand-title">《山屋惊魂》角色数值指示器</h1>
+            <p class="brand-sub">Betrayal at House on the Hill · 第二版全 12 探索者</p>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <button id="btn-flip" type="button" class="ui-btn" title="翻转当前双面角色卡">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+            <span>翻面：<strong id="flip-partner-name">珍妮</strong></span>
+          </button>
+
+          <button id="btn-card-lang" type="button" class="ui-btn" title="切换五边形卡面上的属性文字语言">
+            卡面: EN
+          </button>
+
+          <button id="btn-theme" type="button" class="ui-btn ui-btn-icon" title="切换深色 / 浅色外观" aria-label="切换深色或浅色外观">
+            <svg id="icon-sun" class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg id="icon-moon" class="icon-md hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button id="btn-sound" type="button" class="ui-btn ui-btn-icon" title="开关滑动音效" aria-label="开关滑动音效">
+            <svg id="icon-sound-on" class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="icon-sound-off" class="icon-md hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/>
+              <line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Color Card Selector Strip -->
+      <div class="char-strip" id="character-strip" role="tablist" aria-label="选择探索者"></div>
+    </header>
+
+    <!-- Main Workspace: Pentagon Card + Controls -->
+    <main class="workspace">
+
+      <!-- Left / Hero: Interactive Pentagon Card -->
+      <section class="panel card-panel">
+        <div class="card-stage">
+          <div id="card-flipper" class="card-flipper">
+            <svg
+              id="pentagon-svg"
+              viewBox="12 24 576 520"
+              role="img"
+              aria-label="山屋惊魂五边形角色数值卡"
+            >
+              <defs>
+                <filter id="card-shadow" x="-12%" y="-12%" width="124%" height="128%">
+                  <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000000" flood-opacity="0.42" />
+                </filter>
+
+                <filter id="clip-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="1.5" dy="3.5" stdDeviation="3.2" flood-color="#000000" flood-opacity="0.65" />
+                </filter>
+
+                <filter id="text-glow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feDropShadow dx="0" dy="1" stdDeviation="1.6" flood-color="#000000" flood-opacity="0.88" />
+                </filter>
+
+                <filter id="green-glow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" seed="17" result="noise" />
+                  <feColorMatrix type="matrix" values="
+                    0 0 0 0 0.85
+                    0 0 0 0 0.83
+                    0 0 0 0 0.78
+                    0 0 0 0.11 0" in="noise" result="coloredNoise" />
+                  <feComposite operator="in" in="coloredNoise" in2="SourceGraphic" />
+                </filter>
+
+                <pattern id="clip-pebble" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#18191c" />
+                  <circle cx="1.5" cy="1.5" r="1.15" fill="#2b2d33" />
+                  <circle cx="4.5" cy="2.1" r="1.0" fill="#101114" />
+                  <circle cx="2.7" cy="4.4" r="1.15" fill="#26282e" />
+                  <circle cx="5.2" cy="5.0" r="0.9" fill="#32353d" />
+                </pattern>
+
+                <linearGradient id="clip-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+                  <stop offset="38%" stop-color="#ffffff" stop-opacity="0.04" />
+                  <stop offset="65%" stop-color="#000000" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.45" />
+                </linearGradient>
+
+                <radialGradient id="card-bg-grad" cx="50%" cy="46%" r="64%">
+                  <stop id="grad-stop-1" offset="0%" stop-color="#695f6c" />
+                  <stop id="grad-stop-2" offset="58%" stop-color="#534d56" />
+                  <stop id="grad-stop-3" offset="100%" stop-color="#3c3940" />
+                </radialGradient>
+
+                <radialGradient id="portrait-backdrop" cx="44%" cy="42%" r="60%">
+                  <stop id="pbg-stop-1" offset="0%" stop-color="#d462be" />
+                  <stop id="pbg-stop-2" offset="56%" stop-color="#8b347e" />
+                  <stop id="pbg-stop-3" offset="100%" stop-color="#3f173c" />
+                </radialGradient>
+
+                <radialGradient id="portrait-vignette" cx="50%" cy="50%" r="52%">
+                  <stop offset="72%" stop-color="#000000" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0.52" />
+                </radialGradient>
+
+                <clipPath id="pentagon-clip">
+                  <path id="pentagon-clip-path" d="" />
+                </clipPath>
+                <clipPath id="portrait-circle-clip">
+                  <circle cx="300" cy="326" r="82" />
+                </clipPath>
+
+                <path id="bio-arc-path" d="M 244,406 A 98,98 0 1,1 356,406" fill="none" />
+
+                <g id="skull-glyph">
+                  <path d="M 0,-7.4 C -4.6,-7.4 -7.2,-4.4 -7.2,-0.8 C -7.2,1.6 -5.8,3.4 -4.4,4.2 L -4.1,6.8 C -4.0,7.3 -3.5,7.6 -3.0,7.6 L 3.0,7.6 C 3.5,7.6 4.0,7.3 4.1,6.8 L 4.4,4.2 C 5.8,3.4 7.2,1.6 7.2,-0.8 C 7.2,-4.4 4.6,-7.4 0,-7.4 Z" fill="currentColor" />
+                  <circle cx="-2.7" cy="-1.2" r="1.85" fill="#1d1b20" />
+                  <circle cx="2.7" cy="-1.2" r="1.85" fill="#1d1b20" />
+                  <path d="M 0,1.0 L -1.0,3.1 L 1.0,3.1 Z" fill="#1d1b20" />
+                  <line x1="-2.1" y1="5.0" x2="-2.1" y2="7.4" stroke="#1d1b20" stroke-width="1.05" />
+                  <line x1="0" y1="5.0" x2="0" y2="7.4" stroke="#1d1b20" stroke-width="1.05" />
+                  <line x1="2.1" y1="5.0" x2="2.1" y2="7.4" stroke="#1d1b20" stroke-width="1.05" />
+                </g>
+              </defs>
+
+              <!-- Pentagon Card Body -->
+              <g filter="url(#card-shadow)">
+                <path id="pentagon-base" d="" fill="url(#card-bg-grad)" />
+
+                <g clip-path="url(#pentagon-clip)">
+                  <ellipse id="mist-1" cx="180" cy="240" rx="145" ry="110" fill="#8b347e" opacity="0.22" />
+                  <ellipse id="mist-2" cx="430" cy="270" rx="135" ry="125" fill="#2d2633" opacity="0.34" />
+                  <ellipse id="mist-3" cx="290" cy="445" rx="170" ry="85" fill="#5e3260" opacity="0.26" />
+                  <ellipse id="mist-4" cx="305" cy="145" rx="125" ry="70" fill="#d7d2c8" opacity="0.14" />
+                  <g opacity="0.12" stroke="#141218" stroke-width="1.6" fill="none">
+                    <path d="M 85,295 C 140,320 175,380 198,465" />
+                    <path d="M 510,275 C 455,315 430,395 405,495" />
+                    <path d="M 220,140 C 260,185 275,210 295,235" />
+                    <path d="M 380,145 C 350,188 335,212 315,235" />
+                  </g>
+                  <rect x="40" y="50" width="520" height="500" fill="#808080" filter="url(#paper-grain)" opacity="0.55" />
+                  <path d="M 300,66 L 540,242 L 300,260 L 60,242 Z" fill="#ffffff" opacity="0.065" />
+                </g>
+
+                <path id="pentagon-rim-outer" d="" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2.2" />
+                <path id="pentagon-rim-inner" d="" fill="none" stroke="rgba(0,0,0,0.42)" stroke-width="1.2" />
+              </g>
+
+              <!-- Center Portrait Medallion -->
+              <g id="portrait-group">
+                <circle cx="300" cy="326" r="84.5" fill="rgba(0,0,0,0.45)" />
+                <circle cx="300" cy="326" r="82.5" fill="url(#portrait-backdrop)" />
+                <g clip-path="url(#portrait-circle-clip)" id="portrait-content"></g>
+                <circle cx="300" cy="326" r="82" fill="url(#portrait-vignette)" pointer-events="none" />
+                <circle cx="300" cy="326" r="82.5" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="2" pointer-events="none" />
+              </g>
+
+              <!-- Curved Vital Statistics -->
+              <text
+                id="card-bio-text"
+                fill="#f5f2ea"
+                font-size="12"
+                font-weight="600"
+                letter-spacing="0.2"
+                filter="url(#text-glow)"
+                pointer-events="none"
+              >
+                <textPath href="#bio-arc-path" startOffset="50%" text-anchor="middle" id="card-bio-textpath"></textPath>
+              </text>
+
+              <g id="trait-labels-layer" pointer-events="none"></g>
+              <g id="tracks-layer"></g>
+
+              <!-- Character Name Banner along Bottom Edge -->
+              <g pointer-events="none">
+                <text
+                  id="card-char-name"
+                  x="300"
+                  y="482"
+                  text-anchor="middle"
+                  fill="#f7f5ee"
+                  font-size="24"
+                  font-weight="800"
+                  letter-spacing="0.6"
+                  filter="url(#text-glow)"
+                >Heather Granville</text>
+                <text
+                  id="card-char-sub"
+                  x="300"
+                  y="503"
+                  text-anchor="middle"
+                  fill="rgba(244,240,230,0.78)"
+                  font-size="12"
+                  font-weight="600"
+                  letter-spacing="1.2"
+                  filter="url(#text-glow)"
+                >希瑟·格兰维尔</text>
+              </g>
+
+              <g id="clips-layer"></g>
+            </svg>
+          </div>
+        </div>
+
+        <p class="card-hint">
+          可直接<strong>点击卡面数字</strong>、<strong>拖动黑色滑夹</strong>，或用下方/右侧 <strong>− / +</strong> 精确调节
+        </p>
+      </section>
+
+      <!-- Right / Bottom: Precision Trait Steppers & Utilities -->
+      <section class="controls-col">
+        <div class="stepper-grid" id="stepper-grid"></div>
+
+        <!-- Quick Utility Controls -->
+        <div class="panel utility-panel">
+          <div class="utility-row">
+            <span class="utility-label">快捷操作</span>
+            <div class="utility-btns">
+              <button id="btn-undo" type="button" class="ui-btn" disabled>
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 14 4 9l5-5"/>
+                  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+                </svg>
+                <span>撤销</span>
+              </button>
+
+              <button id="btn-reset" type="button" class="ui-btn">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                <span>重置初始值</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="damage-note">
+            <span><strong>肉体伤害</strong> → 自由分配给速度 / 力量</span>
+            <span><strong>精神伤害</strong> → 自由分配给理智 / 知识</span>
+          </div>
+        </div>
+
+        <!-- Character Dossier Card -->
+        <details class="panel dossier" open>
+          <summary>
+            <span class="dossier-summary-left">
+              <span>探索者档案</span>
+              <span class="dossier-sub">作祟判定参考（年龄 / 爱好 / 生日）</span>
+            </span>
+            <svg class="dossier-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </summary>
+          <div class="dossier-grid" id="dossier-content"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const HEATHER_PHOTO_URI = "data:image/webp;base64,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";
+
+    const CARD_PALETTES = {
+      purple: {
+        dot: '#a8479e',
+        bg1: '#705f75', bg2: '#554a5b', bg3: '#3b3441',
+        mist1: '#9c3c8f', mist2: '#312339', mist3: '#683166',
+        p1: '#d866c3', p2: '#8d337f', p3: '#3f153b'
+      },
+      red: {
+        dot: '#c93b3b',
+        bg1: '#755c5a', bg2: '#584646', bg3: '#3d3233',
+        mist1: '#a82c2c', mist2: '#382022', mist3: '#732929',
+        p1: '#dd615a', p2: '#9a2626', p3: '#451113'
+      },
+      yellow: {
+        dot: '#d49d28',
+        bg1: '#776c55', bg2: '#5a5243', bg3: '#3f3a31',
+        mist1: '#b8861e', mist2: '#38301e', mist3: '#7d5f1d',
+        p1: '#e6b84c', p2: '#9e6f18', p3: '#47300c'
+      },
+      green: {
+        dot: '#348c50',
+        bg1: '#596e60', bg2: '#45544a', bg3: '#313c35',
+        mist1: '#2a7c45', mist2: '#1f3327', mist3: '#2c5e3c',
+        p1: '#5ec27c', p2: '#256e3e', p3: '#10331e'
+      },
+      white: {
+        dot: '#94a0ad',
+        bg1: '#7a7e84', bg2: '#5d6168', bg3: '#41454c',
+        mist1: '#a6afb8', mist2: '#2d3138', mist3: '#6c737c',
+        p1: '#cfd6de', p2: '#7a8490', p3: '#343a42'
+      },
+      blue: {
+        dot: '#2f6db0',
+        bg1: '#576779', bg2: '#44505f', bg3: '#303945',
+        mist1: '#245e99', mist2: '#1d2a3d', mist3: '#264b75',
+        p1: '#5ca0de', p2: '#23578d', p3: '#102947'
+      }
+    };
+
+    const CHARACTERS = [
+      {
+        id: 'heather', name: 'Heather Granville', cnName: '希瑟·格兰维尔',
+        color: 'purple', pairId: 'jenny',
+        age: 18, height: "5'2\"", weight: '120 lbs.',
+        birthdayEn: 'August 2nd', birthdayCn: '8月2日',
+        hobbiesEn: 'Television, Shopping', hobbiesCn: '看电视、购物',
+        tracks: {
+          speed:     { values: [null, 3, 3, 4, 5, 6, 6, 7, 8], start: 3 },
+          might:     { values: [null, 3, 3, 3, 4, 5, 6, 7, 8], start: 3 },
+          sanity:    { values: [null, 3, 3, 3, 4, 5, 6, 6, 6], start: 3 },
+          knowledge: { values: [null, 2, 3, 3, 4, 5, 6, 7, 8], start: 5 }
+        }
+      },
+      {
+        id: 'jenny', name: 'Jenny LeClerc', cnName: '珍妮·勒克莱尔',
+        color: 'purple', pairId: 'heather',
+        age: 21, height: "5'7\"", weight: '142 lbs.',
+        birthdayEn: 'March 4th', birthdayCn: '3月4日',
+        hobbiesEn: 'Reading, Soccer', hobbiesCn: '阅读、足球',
+        tracks: {
+          speed:     { values: [null, 2, 3, 4, 4, 4, 5, 6, 8], start: 4 },
+          might:     { values: [null, 3, 4, 4, 4, 4, 5, 6, 8], start: 3 },
+          sanity:    { values: [null, 1, 1, 2, 4, 4, 4, 5, 6], start: 5 },
+          knowledge: { values: [null, 2, 3, 3, 4, 4, 5, 6, 8], start: 3 }
+        }
+      },
+      {
+        id: 'flash', name: 'Darrin "Flash" Williams', cnName: '达林·“闪电”·威廉姆斯',
+        color: 'red', pairId: 'ox',
+        age: 20, height: "5'11\"", weight: '188 lbs.',
+        birthdayEn: 'June 6th', birthdayCn: '6月6日',
+        hobbiesEn: 'Track, Music, Shakespearean Lit.', hobbiesCn: '田径、音乐、莎翁文学',
+        tracks: {
+          speed:     { values: [null, 4, 4, 4, 5, 6, 7, 7, 8], start: 5 },
+          might:     { values: [null, 2, 3, 3, 4, 5, 6, 6, 7], start: 3 },
+          sanity:    { values: [null, 1, 2, 3, 4, 5, 5, 5, 7], start: 3 },
+          knowledge: { values: [null, 2, 3, 3, 4, 5, 5, 5, 7], start: 3 }
+        }
+      },
+      {
+        id: 'ox', name: 'Ox Bellows', cnName: '奥克斯·贝洛斯',
+        color: 'red', pairId: 'flash',
+        age: 23, height: "6'4\"", weight: '288 lbs.',
+        birthdayEn: 'October 18th', birthdayCn: '10月18日',
+        hobbiesEn: 'Football, Shiny Objects', hobbiesCn: '橄榄球、闪亮物件',
+        tracks: {
+          speed:     { values: [null, 2, 2, 2, 3, 4, 5, 5, 6], start: 5 },
+          might:     { values: [null, 4, 5, 5, 6, 6, 7, 8, 8], start: 3 },
+          sanity:    { values: [null, 2, 2, 3, 4, 5, 5, 6, 7], start: 3 },
+          knowledge: { values: [null, 2, 2, 3, 3, 5, 5, 6, 6], start: 3 }
+        }
+      },
+      {
+        id: 'missy', name: 'Missy Dubourde', cnName: '米西·杜博德',
+        color: 'yellow', pairId: 'zoe',
+        age: 9, height: "4'2\"", weight: '62 lbs.',
+        birthdayEn: 'February 14th', birthdayCn: '2月14日',
+        hobbiesEn: 'Swimming, Medicine', hobbiesCn: '游泳、医学',
+        tracks: {
+          speed:     { values: [null, 3, 4, 5, 6, 6, 6, 7, 7], start: 3 },
+          might:     { values: [null, 2, 3, 3, 3, 4, 5, 6, 7], start: 4 },
+          sanity:    { values: [null, 1, 2, 3, 4, 5, 5, 6, 7], start: 3 },
+          knowledge: { values: [null, 2, 3, 4, 4, 5, 6, 6, 6], start: 4 }
+        }
+      },
+      {
+        id: 'zoe', name: 'Zoe Ingstrom', cnName: '佐伊·英格斯特罗姆',
+        color: 'yellow', pairId: 'missy',
+        age: 8, height: "3'9\"", weight: '49 lbs.',
+        birthdayEn: 'November 5th', birthdayCn: '11月5日',
+        hobbiesEn: 'Dolls, Music', hobbiesCn: '玩偶、音乐',
+        tracks: {
+          speed:     { values: [null, 4, 4, 4, 4, 5, 6, 8, 8], start: 4 },
+          might:     { values: [null, 2, 2, 3, 3, 4, 4, 6, 7], start: 4 },
+          sanity:    { values: [null, 3, 4, 5, 5, 6, 6, 7, 8], start: 3 },
+          knowledge: { values: [null, 1, 2, 3, 4, 4, 5, 5, 5], start: 3 }
+        }
+      },
+      {
+        id: 'brandon', name: 'Brandon Jaspers', cnName: '布兰登·贾斯珀斯',
+        color: 'green', pairId: 'peter',
+        age: 12, height: "5'1\"", weight: '109 lbs.',
+        birthdayEn: 'May 21st', birthdayCn: '5月21日',
+        hobbiesEn: 'Computers, Camping, Hockey', hobbiesCn: '电脑、露营、冰球',
+        tracks: {
+          speed:     { values: [null, 3, 4, 4, 4, 5, 6, 7, 8], start: 3 },
+          might:     { values: [null, 2, 3, 3, 4, 5, 6, 6, 7], start: 4 },
+          sanity:    { values: [null, 3, 3, 3, 4, 5, 6, 7, 8], start: 4 },
+          knowledge: { values: [null, 1, 3, 3, 5, 5, 6, 6, 7], start: 3 }
+        }
+      },
+      {
+        id: 'peter', name: 'Peter Akimoto', cnName: '彼得·秋本',
+        color: 'green', pairId: 'brandon',
+        age: 13, height: "4'11\"", weight: '98 lbs.',
+        birthdayEn: 'September 3rd', birthdayCn: '9月3日',
+        hobbiesEn: 'Bugs, Basketball', hobbiesCn: '昆虫、篮球',
+        tracks: {
+          speed:     { values: [null, 3, 3, 3, 4, 6, 6, 7, 7], start: 4 },
+          might:     { values: [null, 2, 3, 3, 4, 5, 5, 6, 8], start: 3 },
+          sanity:    { values: [null, 3, 4, 4, 4, 5, 6, 6, 7], start: 4 },
+          knowledge: { values: [null, 3, 4, 4, 5, 6, 6, 7, 8], start: 3 }
+        }
+      },
+      {
+        id: 'father', name: 'Father Rhinehardt', cnName: '莱因哈特神父',
+        color: 'white', pairId: 'professor',
+        age: 62, height: "5'9\"", weight: '185 lbs.',
+        birthdayEn: 'April 29th', birthdayCn: '4月29日',
+        hobbiesEn: 'Fencing, Gardening', hobbiesCn: '击剑、园艺',
+        tracks: {
+          speed:     { values: [null, 2, 3, 3, 4, 5, 6, 7, 7], start: 3 },
+          might:     { values: [null, 1, 2, 2, 4, 4, 5, 5, 7], start: 3 },
+          sanity:    { values: [null, 3, 4, 5, 5, 6, 7, 7, 8], start: 5 },
+          knowledge: { values: [null, 1, 3, 3, 4, 5, 6, 6, 8], start: 4 }
+        }
+      },
+      {
+        id: 'professor', name: 'Professor Longfellow', cnName: '朗费罗教授',
+        color: 'white', pairId: 'father',
+        age: 57, height: "5'11\"", weight: '153 lbs.',
+        birthdayEn: 'July 27th', birthdayCn: '7月27日',
+        hobbiesEn: 'Gaelic Music, Drama, Fine Wines', hobbiesCn: '盖尔音乐、戏剧、美酒',
+        tracks: {
+          speed:     { values: [null, 2, 2, 4, 4, 5, 5, 6, 6], start: 4 },
+          might:     { values: [null, 1, 2, 3, 4, 5, 5, 6, 6], start: 3 },
+          sanity:    { values: [null, 1, 3, 3, 4, 5, 5, 6, 7], start: 3 },
+          knowledge: { values: [null, 4, 5, 5, 5, 5, 6, 7, 8], start: 5 }
+        }
+      },
+      {
+        id: 'zostra', name: 'Madame Zostra', cnName: '佐斯特拉夫人',
+        color: 'blue', pairId: 'vivian',
+        age: 37, height: "5'0\"", weight: '150 lbs.',
+        birthdayEn: 'December 10th', birthdayCn: '12月10日',
+        hobbiesEn: 'Astrology, Cooking, Baseball', hobbiesCn: '占星术、烹饪、棒球',
+        tracks: {
+          speed:     { values: [null, 2, 3, 3, 5, 5, 6, 6, 7], start: 3 },
+          might:     { values: [null, 2, 3, 3, 4, 5, 5, 5, 6], start: 4 },
+          sanity:    { values: [null, 4, 4, 4, 5, 6, 7, 8, 8], start: 3 },
+          knowledge: { values: [null, 1, 3, 4, 4, 4, 5, 6, 6], start: 4 }
+        }
+      },
+      {
+        id: 'vivian', name: 'Vivian Lopez', cnName: '薇薇安·洛佩兹',
+        color: 'blue', pairId: 'zostra',
+        age: 42, height: "5'5\"", weight: '142 lbs.',
+        birthdayEn: 'January 11th', birthdayCn: '1月11日',
+        hobbiesEn: 'Old Movies, Horses', hobbiesCn: '老电影、马术',
+        tracks: {
+          speed:     { values: [null, 3, 4, 4, 4, 4, 6, 7, 8], start: 4 },
+          might:     { values: [null, 2, 2, 2, 4, 4, 5, 6, 6], start: 3 },
+          sanity:    { values: [null, 4, 4, 4, 5, 6, 7, 8, 8], start: 3 },
+          knowledge: { values: [null, 4, 5, 5, 5, 5, 6, 6, 7], start: 4 }
+        }
+      }
+    ];
+
+    const TRAITS = [
+      { key: 'speed',     en: 'SPEED',     cn: '速度', group: '肉体' },
+      { key: 'might',     en: 'MIGHT',     cn: '力量', group: '肉体' },
+      { key: 'sanity',    en: 'SANITY',    cn: '理智', group: '精神' },
+      { key: 'knowledge', en: 'KNOWLEDGE', cn: '知识', group: '精神' }
+    ];
+
+    const SHORT_PILL_NAMES = {
+      heather: '希瑟', jenny: '珍妮', flash: '达林', ox: '奥克斯',
+      missy: '米西', zoe: '佐伊', brandon: '布兰登', peter: '彼得',
+      father: '神父', professor: '教授', zostra: '佐斯特拉', vivian: '薇薇安'
+    };
+
+    // Pentagon Geometry Constants
+    const CX = 300, CY = 318, R = 248, CORNER_ROUND = 22;
+    const VERTS = [0, 1, 2, 3, 4].map(i => {
+      const rad = (-90 + i * 72) * Math.PI / 180;
+      return { x: CX + R * Math.cos(rad), y: CY + R * Math.sin(rad) };
+    });
+
+    function buildRoundedPolygonPath(pts, radius) {
+      let d = '';
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const prev = pts[(i - 1 + n) % n];
+        const curr = pts[i];
+        const next = pts[(i + 1) % n];
+        const v1 = { x: prev.x - curr.x, y: prev.y - curr.y };
+        const v2 = { x: next.x - curr.x, y: next.y - curr.y };
+        const l1 = Math.hypot(v1.x, v1.y);
+        const l2 = Math.hypot(v2.x, v2.y);
+        const p1 = { x: curr.x + (v1.x / l1) * radius, y: curr.y + (v1.y / l1) * radius };
+        const p2 = { x: curr.x + (v2.x / l2) * radius, y: curr.y + (v2.y / l2) * radius };
+        d += (i === 0 ? `M ${p1.x.toFixed(2)},${p1.y.toFixed(2)}` : ` L ${p1.x.toFixed(2)},${p1.y.toFixed(2)}`);
+        d += ` Q ${curr.x.toFixed(2)},${curr.y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+      }
+      return d + ' Z';
+    }
+
+    function getInsetVerts(inset) {
+      const apothem = R * Math.cos(Math.PI / 5);
+      const scale = (apothem - inset) / apothem;
+      return VERTS.map(v => ({
+        x: CX + (v.x - CX) * scale,
+        y: CY + (v.y - CY) * scale
+      }));
+    }
+
+    const INNER_NUM = getInsetVerts(64);
+    const INNER_LBL = getInsetVerts(23);
+    const INNER_CLIP = getInsetVerts(45);
+
+    function makeTrackGeometry(cwStartIdx, cwEndIdx, reverseSlots, labelAngleAdjust, labelBias = 0.5) {
+      const oA = VERTS[cwStartIdx], oB = VERTS[cwEndIdx];
+      const odx = oB.x - oA.x, ody = oB.y - oA.y;
+      const olen = Math.hypot(odx, ody);
+      const outNormal = { x: ody / olen, y: -odx / olen };
+      const outAngleDeg = Math.atan2(outNormal.y, outNormal.x) * 180 / Math.PI;
+
+      const sIdx = reverseSlots ? cwEndIdx : cwStartIdx;
+      const eIdx = reverseSlots ? cwStartIdx : cwEndIdx;
+      const nA = INNER_NUM[sIdx], nB = INNER_NUM[eIdx];
+      const cA = INNER_CLIP[sIdx], cB = INNER_CLIP[eIdx];
+      const tStart = 0.085, tEnd = 0.915;
+
+      const slots = [], clipTips = [];
+      for (let i = 0; i < 9; i++) {
+        const t = tStart + (tEnd - tStart) * (i / 8);
+        slots.push({ x: nA.x + (nB.x - nA.x) * t, y: nA.y + (nB.y - nA.y) * t });
+        clipTips.push({ x: cA.x + (cB.x - cA.x) * t, y: cA.y + (cB.y - cA.y) * t });
+      }
+
+      const lA = INNER_LBL[cwStartIdx], lB = INNER_LBL[cwEndIdx];
+      const labelPos = { x: lA.x + (lB.x - lA.x) * labelBias, y: lA.y + (lB.y - lA.y) * labelBias };
+      const edgeAngle = Math.atan2(ody, odx) * 180 / Math.PI;
+      const labelAngle = edgeAngle + labelAngleAdjust;
+      let numAngle = labelAngle;
+      if (numAngle > 90) numAngle -= 180;
+      if (numAngle < -90) numAngle += 180;
+
+      const adx = clipTips[8].x - clipTips[0].x;
+      const ady = clipTips[8].y - clipTips[0].y;
+      const axisLen = Math.hypot(adx, ady);
+
+      return {
+        slots, clipTips, outNormal, outAngleDeg, labelPos, labelAngle, numAngle,
+        axisOrigin: clipTips[0], axisVec: { x: adx / axisLen, y: ady / axisLen }, axisLen
+      };
+    }
+
+    const TRACK_GEOM = {
+      speed:     makeTrackGeometry(3, 4, false, 180, 0.56),
+      might:     makeTrackGeometry(4, 0, false, 0,   0.58),
+      sanity:    makeTrackGeometry(0, 1, true,  0,   0.42),
+      knowledge: makeTrackGeometry(1, 2, true,  180, 0.44)
+    };
+
+    function getExplorerPortraitMarkup(charId) {
+      if (charId === 'heather') {
+        return `<image href="${HEATHER_PHOTO_URI}" x="213" y="239" width="174" height="174" preserveAspectRatio="xMidYMid slice" />`;
+      }
+      const ink = '#17111a';
+      const inkMid = 'rgba(23,17,26,0.52)';
+      const paper = 'rgba(255,248,242,0.56)';
+      const highlight = 'rgba(255,252,248,0.72)';
+      const shade = 'rgba(20,12,24,0.24)';
+      const shadowSil = (path) => `<g transform="translate(27, 7)" opacity="0.62" fill="#0c0710">${path}</g>`;
+      const faceContours = (cy = 326) => `
+        <path d="M276,${cy-4} Q280,${cy+24} 299,${cy+31} Q288,${cy+20} 285,${cy+2} Z" fill="${shade}"/>
+        <path d="M298,${cy-6} L296,${cy+9} Q300,${cy+12} 305,${cy+9}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M289,${cy+19} Q300,${cy+17} 311,${cy+19} Q300,${cy+24} 289,${cy+19} Z" fill="${inkMid}"/>
+        <path d="M289,${cy+19} Q300,${cy+22} 311,${cy+19}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M294,${cy+25} Q300,${cy+27} 306,${cy+25}" fill="none" stroke="${inkMid}" stroke-width="1.1"/>
+      `;
+      const almondEyes = (cy = 320, intense = false) => `
+        <path d="M279,${cy-7} Q287,${cy-(intense?10:11)} 296,${cy-(intense?5:7)}" fill="none" stroke="${ink}" stroke-width="${intense?2.4:1.9}" stroke-linecap="round"/>
+        <path d="M321,${cy-7} Q313,${cy-(intense?10:11)} 304,${cy-(intense?5:7)}" fill="none" stroke="${ink}" stroke-width="${intense?2.4:1.9}" stroke-linecap="round"/>
+        <path d="M280,${cy} Q288,${cy-5} 296,${cy} Q288,${cy+4} 280,${cy} Z" fill="${highlight}" stroke="${ink}" stroke-width="1.6"/>
+        <circle cx="288" cy="${cy}" r="2.3" fill="${ink}"/>
+        <circle cx="287" cy="${cy-0.8}" r="0.7" fill="#fff"/>
+        <path d="M304,${cy} Q312,${cy-5} 320,${cy} Q312,${cy+4} 304,${cy} Z" fill="${highlight}" stroke="${ink}" stroke-width="1.6"/>
+        <circle cx="312" cy="${cy}" r="2.3" fill="${ink}"/>
+        <circle cx="311" cy="${cy-0.8}" r="0.7" fill="#fff"/>
+      `;
+
+      const portraits = {
+        jenny: (() => {
+          const sil = `<path d="M261,355 Q257,280 300,273 Q343,280 339,355 L348,415 L252,415 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M242,415 Q255,372 300,372 Q345,372 358,415 Z" fill="#1f1526" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M276,373 L294,398 L300,390 L306,398 L324,373" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M289,350 L289,378 Q300,385 311,378 L311,350 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M290,354 Q300,364 310,354 L310,362 Q300,370 290,362 Z" fill="${shade}"/>
+            <path d="M259,346 Q256,276 300,271 Q344,276 341,348 Q336,374 323,372 L277,372 Q264,374 259,346 Z" fill="#1e1424" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M273,315 Q274,344 287,355 Q296,362 300,362 Q304,362 313,355 Q326,344 327,315 Q325,286 300,286 Q275,286 273,315 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M270,316 Q282,294 307,295 Q321,297 330,316 Q326,280 300,278 Q274,280 270,316 Z" fill="#1e1424" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M265,302 Q262,334 270,366 M271,294 Q268,328 275,364 M335,302 Q338,334 330,366 M329,294 Q332,328 325,364" fill="none" stroke="${highlight}" stroke-width="1.1" opacity="0.55"/>
+            ${almondEyes(321, false)}
+            ${faceContours(326)}
+          `;
+        })(),
+        flash: (() => {
+          const sil = `<path d="M267,314 Q266,276 300,273 Q334,276 333,314 L328,354 L360,415 L240,415 L272,354 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M236,415 Q250,366 300,366 Q350,366 364,415 Z" fill="#221417" stroke="${ink}" stroke-width="2.3"/>
+            <path d="M275,367 L300,404 L325,367" fill="none" stroke="${highlight}" stroke-width="3"/>
+            <path d="M254,386 L269,415 M346,386 L331,415" stroke="${highlight}" stroke-width="2" opacity="0.6"/>
+            <path d="M286,348 L286,375 Q300,384 314,375 L314,348 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M287,354 Q300,365 313,354 L313,364 Q300,372 287,364 Z" fill="${shade}"/>
+            <path d="M270,308 Q271,342 285,354 Q294,361 300,361 Q306,361 315,354 Q329,342 330,308 Q329,280 300,278 Q271,280 270,308 Z" fill="${paper}" stroke="${ink}" stroke-width="2.1"/>
+            <path d="M269,306 Q268,274 300,272 Q332,274 331,306 L325,295 Q300,285 275,295 Z" fill="#191114" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M278,285 Q300,277 322,285 M284,291 Q300,284 316,291" fill="none" stroke="${highlight}" stroke-width="1" opacity="0.45"/>
+            ${almondEyes(319, true)}
+            ${faceContours(324)}
+          `;
+        })(),
+        ox: (() => {
+          const sil = `<path d="M264,300 Q265,272 300,272 Q335,272 336,300 L333,350 L376,415 L224,415 L267,350 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M220,415 Q236,356 300,356 Q364,356 380,415 Z" fill="#211216" stroke="${ink}" stroke-width="2.4"/>
+            <path d="M270,358 Q300,382 330,358" fill="none" stroke="${highlight}" stroke-width="3.6"/>
+            <path d="M278,366 Q300,388 322,366" fill="none" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M280,342 L280,368 Q300,378 320,368 L320,342 Z" fill="${paper}" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M266,304 L268,340 Q276,358 292,362 L308,362 Q324,358 332,340 L334,304 Q332,275 300,275 Q268,275 266,304 Z" fill="${paper}" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M268,318 L274,344 L290,358 L280,342 L276,318 Z" fill="${shade}"/>
+            <path d="M266,302 Q267,273 300,272 Q333,273 334,302 L327,290 Q300,283 273,290 Z" fill="#1a1114" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M276,312 Q288,308 297,315 M324,312 Q312,308 303,315" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M279,320 Q287,316 295,320 Q287,323 279,320 Z" fill="${highlight}" stroke="${ink}" stroke-width="1.5"/>
+            <circle cx="287" cy="320" r="2.1" fill="${ink}"/>
+            <path d="M305,320 Q313,316 321,320 Q313,323 305,320 Z" fill="${highlight}" stroke="${ink}" stroke-width="1.5"/>
+            <circle cx="313" cy="320" r="2.1" fill="${ink}"/>
+            <path d="M296,321 L293,335 Q300,339 307,335 L304,321" fill="none" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M286,346 Q300,343 314,346" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M292,352 Q300,355 308,352" fill="none" stroke="${inkMid}" stroke-width="1.3"/>
+          `;
+        })(),
+        missy: (() => {
+          const sil = `<circle cx="258" cy="326" r="18"/><circle cx="342" cy="326" r="18"/><ellipse cx="300" cy="322" rx="30" ry="34"/><path d="M252,415 Q266,374 300,374 Q334,374 348,415 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M250,415 Q264,374 300,374 Q336,374 350,415 Z" fill="#282015" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M276,374 Q288,392 300,382 Q312,392 324,374" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M270,308 Q244,316 247,352 Q256,360 268,348 Z" fill="#231910" stroke="${ink}" stroke-width="2"/>
+            <path d="M330,308 Q356,316 353,352 Q344,360 332,348 Z" fill="#231910" stroke="${ink}" stroke-width="2"/>
+            <path d="M291,352 L291,376 Q300,382 309,376 L309,352 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M272,322 Q273,352 300,358 Q327,352 328,322 Q326,288 300,288 Q274,288 272,322 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M269,320 Q271,284 300,283 Q329,284 331,320 Q319,301 300,301 Q281,301 269,320 Z" fill="#231910" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M278,292 Q300,285 322,292 M253,322 Q252,342 258,354 M347,322 Q348,342 342,354" fill="none" stroke="${highlight}" stroke-width="1.1" opacity="0.5"/>
+            ${almondEyes(325, false)}
+            ${faceContours(327)}
+          `;
+        })(),
+        zoe: (() => {
+          const sil = `<path d="M263,354 Q260,288 300,283 Q340,288 337,354 L344,415 L256,415 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M254,415 Q266,376 300,376 Q334,376 346,415 Z" fill="#241c12" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M278,377 L286,389 L294,379 L300,390 L306,379 L314,389 L322,377" fill="${paper}" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M263,354 Q259,286 300,282 Q341,286 337,354 Q326,366 319,356 L281,356 Q274,366 263,354 Z" fill="#291f13" stroke="${ink}" stroke-width="2"/>
+            <path d="M292,354 L292,378 Q300,384 308,378 L308,354 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M274,324 Q275,353 300,358 Q325,353 326,324 Q324,292 300,292 Q276,292 274,324 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M272,315 Q286,312 300,315 Q314,312 328,315 Q325,286 300,284 Q275,286 272,315 Z" fill="#291f13" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M278,296 L280,313 M290,292 L291,313 M302,292 L302,313 M314,294 L313,313" stroke="${highlight}" stroke-width="1" opacity="0.45"/>
+            <circle cx="288" cy="328" r="5" fill="${highlight}" stroke="${ink}" stroke-width="1.7"/>
+            <circle cx="288" cy="328" r="2.7" fill="${ink}"/><circle cx="287" cy="327" r="0.8" fill="#fff"/>
+            <circle cx="312" cy="328" r="5" fill="${highlight}" stroke="${ink}" stroke-width="1.7"/>
+            <circle cx="312" cy="328" r="2.7" fill="${ink}"/><circle cx="311" cy="327" r="0.8" fill="#fff"/>
+            <path d="M299,334 L298,339 L302,339" fill="none" stroke="${ink}" stroke-width="1.4"/>
+            <path d="M294,346 Q300,344 306,346 Q300,350 294,346 Z" fill="${inkMid}" stroke="${ink}" stroke-width="1.4"/>
+          `;
+        })(),
+        brandon: (() => {
+          const sil = `<path d="M268,316 Q266,276 300,274 Q334,276 332,316 L328,354 L354,415 L246,415 L272,354 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M244,415 Q257,372 300,372 Q343,372 356,415 Z" fill="#17261c" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M280,372 L300,396 L320,372" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M290,348 L290,376 Q300,383 310,376 L310,348 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M272,314 Q273,348 287,356 Q296,361 300,361 Q304,361 313,356 Q327,348 328,314 Q326,284 300,284 Q274,284 272,314 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M267,315 Q265,276 302,274 Q335,276 333,315 Q322,297 303,298 Q283,295 267,315 Z" fill="#162119" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M276,288 Q298,278 322,289 M284,294 Q302,287 318,295" fill="none" stroke="${highlight}" stroke-width="1.1" opacity="0.5"/>
+            <rect x="276" y="316" width="20" height="13" rx="3.5" fill="rgba(255,255,255,0.28)" stroke="${ink}" stroke-width="2.1"/>
+            <rect x="304" y="316" width="20" height="13" rx="3.5" fill="rgba(255,255,255,0.28)" stroke="${ink}" stroke-width="2.1"/>
+            <line x1="296" y1="322" x2="304" y2="322" stroke="${ink}" stroke-width="2"/>
+            <circle cx="286" cy="322.5" r="2.2" fill="${ink}"/><circle cx="314" cy="322.5" r="2.2" fill="${ink}"/>
+            ${faceContours(327)}
+          `;
+        })(),
+        peter: (() => {
+          const sil = `<path d="M268,316 Q268,276 300,275 Q332,276 332,316 L328,354 L354,415 L246,415 L272,354 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M244,415 Q257,372 300,372 Q343,372 356,415 Z" fill="#14231a" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M278,373 Q300,390 322,373" fill="none" stroke="${highlight}" stroke-width="3"/>
+            <path d="M290,348 L290,376 Q300,383 310,376 L310,348 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M272,314 Q273,348 287,356 Q296,361 300,361 Q304,361 313,356 Q327,348 328,314 Q326,284 300,284 Q274,284 272,314 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M268,314 Q268,276 300,275 Q332,276 332,314 Q324,295 310,294 L290,299 Q277,300 268,314 Z" fill="#121814" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M276,290 Q296,281 318,288 M282,296 Q298,289 312,293" fill="none" stroke="${highlight}" stroke-width="1.1" opacity="0.5"/>
+            ${almondEyes(322, false)}
+            ${faceContours(327)}
+          `;
+        })(),
+        father: (() => {
+          const sil = `<path d="M270,308 Q272,272 300,271 Q328,272 330,308 L326,352 L362,415 L238,415 L274,352 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M236,415 Q252,366 300,366 Q348,366 364,415 Z" fill="#171a1f" stroke="${ink}" stroke-width="2.3"/>
+            <rect x="290" y="366" width="20" height="12" rx="1.5" fill="#f3f4f6" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M300,384 L300,404 M293,391 L307,391" stroke="${highlight}" stroke-width="2" stroke-linecap="round"/>
+            <path d="M288,346 L288,368 Q300,374 312,368 L312,346 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M272,306 Q273,344 287,355 Q295,361 300,361 Q305,361 313,355 Q327,344 328,306 Q326,274 300,274 Q274,274 272,306 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M268,312 Q267,282 284,276 Q278,292 274,309 Z M332,312 Q333,282 316,276 Q322,292 326,309 Z" fill="#d5dce3" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M285,293 Q300,290 315,293 M288,299 Q300,297 312,299 M280,336 L285,347 M320,336 L315,347" fill="none" stroke="${inkMid}" stroke-width="1.2"/>
+            ${almondEyes(320, true)}
+            ${faceContours(325)}
+          `;
+        })(),
+        professor: (() => {
+          const sil = `<path d="M266,312 Q264,270 300,268 Q336,270 334,312 L328,354 L364,415 L236,415 L272,354 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M234,415 Q250,366 300,366 Q350,366 366,415 Z" fill="#272b32" stroke="${ink}" stroke-width="2.3"/>
+            <path d="M280,366 L300,398 L320,366 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M287,374 L300,380 L287,386 Z M313,374 L300,380 L313,386 Z" fill="#181b20" stroke="${ink}" stroke-width="1.4"/>
+            <path d="M288,346 L288,370 Q300,377 312,370 L312,346 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M272,308 Q273,345 288,356 Q296,362 300,362 Q304,362 312,356 Q327,345 328,308 Q326,276 300,276 Q274,276 272,308 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M266,314 Q263,270 300,268 Q337,270 334,314 Q324,291 300,289 Q276,291 266,314 Z" fill="#ced6df" stroke="${ink}" stroke-width="1.9"/>
+            <path d="M274,282 Q300,272 326,282 M278,289 Q300,281 322,289" fill="none" stroke="${inkMid}" stroke-width="1.2"/>
+            <circle cx="287" cy="321" r="8.5" fill="rgba(255,255,255,0.22)" stroke="${ink}" stroke-width="1.9"/>
+            <circle cx="313" cy="321" r="8.5" fill="rgba(255,255,255,0.22)" stroke="${ink}" stroke-width="1.9"/>
+            <line x1="295.5" y1="321" x2="304.5" y2="321" stroke="${ink}" stroke-width="1.9"/>
+            <circle cx="287" cy="321" r="2.1" fill="${ink}"/><circle cx="313" cy="321" r="2.1" fill="${ink}"/>
+            <path d="M298,324 L296,336 L304,336" fill="none" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M284,343 Q300,336 316,343 Q308,348 300,344 Q292,348 284,343 Z" fill="#b7c0ca" stroke="${ink}" stroke-width="1.5"/>
+            <path d="M293,353 Q300,362 307,353" fill="#b7c0ca" stroke="${ink}" stroke-width="1.5"/>
+          `;
+        })(),
+        zostra: (() => {
+          const sil = `<path d="M257,320 Q255,266 300,262 Q345,266 343,320 L332,354 L358,415 L242,415 L268,354 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M240,415 Q255,370 300,370 Q345,370 360,415 Z" fill="#162438" stroke="${ink}" stroke-width="2.3"/>
+            <path d="M274,374 Q300,396 326,374" fill="none" stroke="${highlight}" stroke-width="2" stroke-dasharray="3 3"/>
+            <path d="M289,348 L289,374 Q300,382 311,374 L311,348 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M257,318 Q255,266 300,262 Q345,266 343,318 Q336,350 325,354 L275,354 Q264,350 257,318 Z" fill="#182b47" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M265,293 Q300,277 335,293 M263,305 Q300,291 337,305" fill="none" stroke="${highlight}" stroke-width="1.4" opacity="0.6"/>
+            <polygon points="300,276 307,286 300,296 293,286" fill="${highlight}" stroke="${ink}" stroke-width="1.6"/>
+            <path d="M273,316 Q274,347 288,356 Q296,361 300,361 Q304,361 312,356 Q326,347 327,316 Q324,300 300,300 Q276,300 273,316 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <circle cx="269" cy="340" r="6" fill="none" stroke="${highlight}" stroke-width="2"/>
+            <circle cx="331" cy="340" r="6" fill="none" stroke="${highlight}" stroke-width="2"/>
+            ${almondEyes(323, false)}
+            ${faceContours(327)}
+          `;
+        })(),
+        vivian: (() => {
+          const sil = `<path d="M256,362 Q252,278 300,272 Q348,278 344,362 L356,415 L244,415 Z"/>`;
+          return shadowSil(sil) + `
+            <path d="M242,415 Q256,372 300,372 Q344,372 358,415 Z" fill="#19283c" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M273,373 Q300,398 327,373" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M256,362 Q250,322 259,294 Q272,270 300,270 Q328,270 341,294 Q350,322 344,362 Q331,372 324,358 L276,358 Q269,372 256,362 Z" fill="#171f2c" stroke="${ink}" stroke-width="2.2"/>
+            <path d="M264,304 Q258,334 266,360 M336,304 Q342,334 334,360" fill="none" stroke="${highlight}" stroke-width="1.2" opacity="0.55"/>
+            <path d="M289,348 L289,375 Q300,382 311,375 L311,348 Z" fill="${paper}" stroke="${ink}" stroke-width="1.8"/>
+            <path d="M273,314 Q274,347 288,356 Q296,361 300,361 Q304,361 312,356 Q326,347 327,314 Q325,286 300,286 Q275,286 273,314 Z" fill="${paper}" stroke="${ink}" stroke-width="2"/>
+            <path d="M271,310 Q290,289 327,304 Q325,279 300,278 Q275,279 271,310 Z" fill="#171f2c"/>
+            <path d="M274,318 L296,320 Q296,331 285,331 Q275,331 274,318 Z" fill="rgba(255,255,255,0.24)" stroke="${ink}" stroke-width="2"/>
+            <path d="M326,318 L304,320 Q304,331 315,331 Q325,331 326,318 Z" fill="rgba(255,255,255,0.24)" stroke="${ink}" stroke-width="2"/>
+            <line x1="296" y1="322" x2="304" y2="322" stroke="${ink}" stroke-width="1.9"/>
+            <circle cx="285" cy="324.5" r="2.1" fill="${ink}"/><circle cx="315" cy="324.5" r="2.1" fill="${ink}"/>
+            ${faceContours(327)}
+          `;
+        })()
+      };
+      return portraits[charId] || '';
+    }
+
+    // State & Persistence
+    const STORAGE_KEY = 'betrayal_2e_tracker_v1';
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    }
+
+    function createDefaultStatsMap() {
+      const map = {};
+      for (const c of CHARACTERS) {
+        map[c.id] = {
+          speed: c.tracks.speed.start,
+          might: c.tracks.might.start,
+          sanity: c.tracks.sanity.start,
+          knowledge: c.tracks.knowledge.start
+        };
+      }
+      return map;
+    }
+
+    const saved = loadSavedState();
+    const systemPrefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    const state = {
+      charId: (saved && CHARACTERS.some(c => c.id === saved.charId)) ? saved.charId : 'heather',
+      statsByChar: Object.assign(createDefaultStatsMap(), saved && saved.statsByChar ? saved.statsByChar : {}),
+      cardLang: (saved && saved.cardLang === 'cn') ? 'cn' : 'en',
+      theme: (saved && (saved.theme === 'light' || saved.theme === 'dark')) ? saved.theme : (systemPrefersLight ? 'light' : 'dark'),
+      soundOn: saved && typeof saved.soundOn === 'boolean' ? saved.soundOn : true,
+      history: []
+    };
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          charId: state.charId,
+          statsByChar: state.statsByChar,
+          cardLang: state.cardLang,
+          theme: state.theme,
+          soundOn: state.soundOn
+        }));
+      } catch (_) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('icon-sun').classList.toggle('hidden', state.theme === 'light');
+      document.getElementById('icon-moon').classList.toggle('hidden', state.theme === 'dark');
+    }
+
+    let audioCtx = null;
+    function playClick(pitch = 520) {
+      if (!state.soundOn) return;
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        if (!audioCtx) audioCtx = new AudioCtor();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.45, now + 0.045);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      } catch (_) {}
+    }
+
+    function getChar(id = state.charId) { return CHARACTERS.find(c => c.id === id) || CHARACTERS[0]; }
+    function getStats(id = state.charId) { return state.statsByChar[id]; }
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs = {}, text = null) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      if (text !== null) el.textContent = text;
+      return el;
+    }
+
+    const clipRenderPos = { speed: 3, might: 3, sanity: 3, knowledge: 5 };
+    let clipAnimFrame = null;
+    let activeDrag = null;
+
+    function setClipTransform(traitKey, posFloat) {
+      const el = document.getElementById(`clip-${traitKey}`);
+      if (!el) return;
+      const g = TRACK_GEOM[traitKey];
+      const t = Math.max(0, Math.min(8, posFloat)) / 8;
+      const x = g.clipTips[0].x + (g.clipTips[8].x - g.clipTips[0].x) * t;
+      const y = g.clipTips[0].y + (g.clipTips[8].y - g.clipTips[0].y) * t;
+      el.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${g.outAngleDeg.toFixed(2)})`);
+    }
+
+    function animateClipsToTarget(instant = false) {
+      const stats = getStats();
+      if (instant) {
+        if (clipAnimFrame) cancelAnimationFrame(clipAnimFrame);
+        clipAnimFrame = null;
+        for (const t of TRAITS) {
+          clipRenderPos[t.key] = stats[t.key];
+          setClipTransform(t.key, clipRenderPos[t.key]);
+        }
+        return;
+      }
+      if (clipAnimFrame) return;
+      const step = () => {
+        let moving = false;
+        const curStats = getStats();
+        for (const t of TRAITS) {
+          if (activeDrag && activeDrag.traitKey === t.key) continue;
+          const target = curStats[t.key];
+          const diff = target - clipRenderPos[t.key];
+          if (Math.abs(diff) > 0.015) {
+            clipRenderPos[t.key] += diff * 0.28;
+            moving = true;
+          } else {
+            clipRenderPos[t.key] = target;
+          }
+          setClipTransform(t.key, clipRenderPos[t.key]);
+        }
+        clipAnimFrame = moving ? requestAnimationFrame(step) : null;
+      };
+      clipAnimFrame = requestAnimationFrame(step);
+    }
+
+    function initPentagonBase() {
+      const d = buildRoundedPolygonPath(VERTS, CORNER_ROUND);
+      document.getElementById('pentagon-base').setAttribute('d', d);
+      document.getElementById('pentagon-clip-path').setAttribute('d', d);
+      document.getElementById('pentagon-rim-outer').setAttribute('d', d);
+      document.getElementById('pentagon-rim-inner').setAttribute('d', buildRoundedPolygonPath(getInsetVerts(3), CORNER_ROUND - 2));
+
+      const clipsLayer = document.getElementById('clips-layer');
+      clipsLayer.innerHTML = '';
+
+      for (const trait of TRAITS) {
+        const g = svgEl('g', {
+          id: `clip-${trait.key}`,
+          class: 'clip-handle',
+          'data-trait': trait.key,
+          filter: 'url(#clip-shadow)'
+        });
+        g.appendChild(svgEl('rect', { x: -6, y: -26, width: 88, height: 52, rx: 12, fill: 'transparent' }));
+        const coffinPath = 'M 1,0 L 22,-16.5 Q 26,-18.5 30,-17.5 L 67,-11 Q 72,-9 72,-4.5 L 72,4.5 Q 72,9 67,11 L 30,17.5 Q 26,18.5 22,16.5 Z';
+        g.appendChild(svgEl('path', {
+          d: coffinPath, fill: 'url(#clip-pebble)', stroke: '#090a0c', 'stroke-width': '1.6', 'stroke-linejoin': 'round'
+        }));
+        g.appendChild(svgEl('path', {
+          d: coffinPath, fill: 'url(#clip-sheen)', class: 'clip-rim',
+          stroke: 'rgba(255,255,255,0.16)', 'stroke-width': '1.2', 'stroke-linejoin': 'round'
+        }));
+        g.appendChild(svgEl('path', {
+          d: 'M 9,0 L 25,-11.5 L 62,-7 L 62,7 L 25,11.5 Z',
+          fill: 'none', stroke: 'rgba(255,255,255,0.12)', 'stroke-width': '1'
+        }));
+        g.appendChild(svgEl('circle', {
+          cx: 59, cy: 0, r: 2.2, fill: '#08090b', stroke: 'rgba(255,255,255,0.18)', 'stroke-width': '0.8'
+        }));
+        g.addEventListener('pointerdown', (e) => startClipDrag(e, trait.key));
+        clipsLayer.appendChild(g);
+      }
+    }
+
+    function clientToSvgPoint(clientX, clientY) {
+      const svg = document.getElementById('pentagon-svg');
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = svg.getScreenCTM();
+      return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+    }
+
+    function startClipDrag(e, traitKey) {
+      e.preventDefault();
+      const clipEl = document.getElementById(`clip-${traitKey}`);
+      clipEl.setPointerCapture(e.pointerId);
+      clipEl.classList.add('dragging');
+      activeDrag = {
+        traitKey,
+        pointerId: e.pointerId,
+        snapshot: { ...getStats() },
+        lastSlot: getStats()[traitKey]
+      };
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      const { traitKey } = activeDrag;
+      const geom = TRACK_GEOM[traitKey];
+      const svgPt = clientToSvgPoint(e.clientX, e.clientY);
+      const proj = (svgPt.x - geom.axisOrigin.x) * geom.axisVec.x + (svgPt.y - geom.axisOrigin.y) * geom.axisVec.y;
+      const rawPos = Math.max(0, Math.min(8, (proj / geom.axisLen) * 8));
+
+      clipRenderPos[traitKey] = rawPos;
+      setClipTransform(traitKey, rawPos);
+
+      const nearest = Math.round(rawPos);
+      if (nearest !== activeDrag.lastSlot) {
+        const up = nearest > activeDrag.lastSlot;
+        activeDrag.lastSlot = nearest;
+        getStats()[traitKey] = nearest;
+        playClick(up ? 580 : 420);
+        updateDynamicUI(false);
+      }
+    });
+
+    function finishClipDrag(e) {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      const { traitKey, snapshot } = activeDrag;
+      const clipEl = document.getElementById(`clip-${traitKey}`);
+      if (clipEl) clipEl.classList.remove('dragging');
+      if (getStats()[traitKey] !== snapshot[traitKey]) {
+        pushHistory(state.charId, snapshot);
+        persistState();
+      }
+      activeDrag = null;
+      animateClipsToTarget(false);
+      updateDynamicUI(false);
+    }
+
+    window.addEventListener('pointerup', finishClipDrag);
+    window.addEventListener('pointercancel', finishClipDrag);
+
+    function pushHistory(charId, prevStats) {
+      state.history.push({ charId, prevStats: { ...prevStats } });
+      if (state.history.length > 40) state.history.shift();
+    }
+
+    function setTraitSlot(traitKey, newIndex) {
+      const clamped = Math.max(0, Math.min(8, newIndex));
+      const stats = getStats();
+      const old = stats[traitKey];
+      if (clamped === old) return;
+      pushHistory(state.charId, stats);
+      stats[traitKey] = clamped;
+      persistState();
+      playClick(clamped > old ? 580 : 420);
+      updateDynamicUI(false);
+      animateClipsToTarget(false);
+    }
+
+    function stepTrait(traitKey, delta) {
+      setTraitSlot(traitKey, getStats()[traitKey] + delta);
+    }
+
+    function undoLast() {
+      if (!state.history.length) return;
+      const entry = state.history.pop();
+      state.charId = entry.charId;
+      state.statsByChar[entry.charId] = { ...entry.prevStats };
+      persistState();
+      playClick(460);
+      renderFullCharacter(false);
+    }
+
+    function resetCurrentCharacter() {
+      const char = getChar();
+      const stats = getStats();
+      const target = {
+        speed: char.tracks.speed.start,
+        might: char.tracks.might.start,
+        sanity: char.tracks.sanity.start,
+        knowledge: char.tracks.knowledge.start
+      };
+      if (!TRAITS.some(t => stats[t.key] !== target[t.key])) return;
+      pushHistory(state.charId, stats);
+      state.statsByChar[state.charId] = target;
+      persistState();
+      playClick(640);
+      updateDynamicUI(false);
+      animateClipsToTarget(false);
+    }
+
+    function selectCharacter(charId, withFlipAnimation = false) {
+      if (charId === state.charId) return;
+      const flipper = document.getElementById('card-flipper');
+      const apply = () => {
+        state.charId = charId;
+        persistState();
+        renderFullCharacter(true);
+      };
+      if (withFlipAnimation) {
+        playClick(500);
+        flipper.classList.add('flipping-out');
+        setTimeout(() => {
+          apply();
+          flipper.classList.remove('flipping-out');
+          flipper.classList.add('flipping-in');
+          requestAnimationFrame(() => requestAnimationFrame(() => flipper.classList.remove('flipping-in')));
+        }, 190);
+      } else {
+        playClick(540);
+        apply();
+      }
+    }
+
+    function renderCharacterStrip() {
+      const strip = document.getElementById('character-strip');
+      strip.innerHTML = '';
+      for (const c of CHARACTERS) {
+        const pal = CARD_PALETTES[c.color];
+        const isActive = c.id === state.charId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(isActive));
+        btn.title = `${c.cnName} (${c.name})`;
+        btn.className = `char-pill${isActive ? ' active' : ''}`;
+        const shortName = SHORT_PILL_NAMES[c.id] || c.cnName.split('·')[0];
+        btn.innerHTML = `<span class="char-dot" style="background:${pal.dot};"></span><span>${shortName}</span>`;
+        btn.addEventListener('click', () => selectCharacter(c.id, getChar().pairId === c.id));
+        strip.appendChild(btn);
+      }
+    }
+
+    function renderPentagonCard() {
+      const char = getChar();
+      const pal = CARD_PALETTES[char.color];
+
+      document.getElementById('header-color-dot').style.backgroundColor = pal.dot;
+      const partner = getChar(char.pairId);
+      document.getElementById('flip-partner-name').textContent = SHORT_PILL_NAMES[partner.id] || partner.cnName.split('·')[0];
+
+      document.getElementById('grad-stop-1').setAttribute('stop-color', pal.bg1);
+      document.getElementById('grad-stop-2').setAttribute('stop-color', pal.bg2);
+      document.getElementById('grad-stop-3').setAttribute('stop-color', pal.bg3);
+      document.getElementById('mist-1').setAttribute('fill', pal.mist1);
+      document.getElementById('mist-2').setAttribute('fill', pal.mist2);
+      document.getElementById('mist-3').setAttribute('fill', pal.mist3);
+      document.getElementById('pbg-stop-1').setAttribute('stop-color', pal.p1);
+      document.getElementById('pbg-stop-2').setAttribute('stop-color', pal.p2);
+      document.getElementById('pbg-stop-3').setAttribute('stop-color', pal.p3);
+
+      document.getElementById('portrait-content').innerHTML = getExplorerPortraitMarkup(char.id);
+
+      const bioPath = document.getElementById('card-bio-textpath');
+      bioPath.removeAttribute('textLength');
+      bioPath.textContent = state.cardLang === 'cn'
+        ? `年龄:${char.age} · 身高:${char.height} · 体重:${char.weight} · 爱好:${char.hobbiesCn} · 生日:${char.birthdayCn}`
+        : `Age:${char.age}  Height:${char.height}  Weight:${char.weight}  Hobbies:${char.hobbiesEn}  Birthday:${char.birthdayEn}`;
+      requestAnimationFrame(() => {
+        try {
+          if (bioPath.getComputedTextLength() > 470) {
+            bioPath.setAttribute('textLength', '468');
+            bioPath.setAttribute('lengthAdjust', 'spacing');
+          }
+        } catch (_) {}
+      });
+
+      const nameEl = document.getElementById('card-char-name');
+      const subEl = document.getElementById('card-char-sub');
+      if (state.cardLang === 'cn') {
+        nameEl.textContent = char.cnName;
+        nameEl.setAttribute('font-size', char.cnName.length > 9 ? '21' : '24');
+        subEl.textContent = char.name;
+      } else {
+        nameEl.textContent = char.name;
+        nameEl.setAttribute('font-size', char.name.length > 20 ? '20' : '24');
+        subEl.textContent = char.cnName;
+      }
+
+      const labelsLayer = document.getElementById('trait-labels-layer');
+      labelsLayer.innerHTML = '';
+      for (const trait of TRAITS) {
+        const g = TRACK_GEOM[trait.key];
+        labelsLayer.appendChild(svgEl('text', {
+          x: g.labelPos.x.toFixed(2),
+          y: g.labelPos.y.toFixed(2),
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+          transform: `rotate(${g.labelAngle.toFixed(2)}, ${g.labelPos.x.toFixed(2)}, ${g.labelPos.y.toFixed(2)})`,
+          fill: 'rgba(247, 245, 238, 0.92)',
+          'font-size': state.cardLang === 'cn' ? '18' : '18.5',
+          'font-weight': '800',
+          'letter-spacing': state.cardLang === 'cn' ? '5' : '2.2',
+          filter: 'url(#text-glow)'
+        }, state.cardLang === 'cn' ? trait.cn : trait.en));
+      }
+
+      const tracksLayer = document.getElementById('tracks-layer');
+      tracksLayer.innerHTML = '';
+
+      for (const trait of TRAITS) {
+        const geom = TRACK_GEOM[trait.key];
+        const trackDef = char.tracks[trait.key];
+
+        for (let i = 0; i < 9; i++) {
+          const pos = geom.slots[i];
+          const val = trackDef.values[i];
+          const isStart = i === trackDef.start;
+
+          const slotG = svgEl('g', {
+            id: `slot-${trait.key}-${i}`,
+            class: 'track-slot',
+            transform: `translate(${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})`,
+            role: 'button',
+            tabindex: '0',
+            'aria-label': `${trait.cn} ${i === 0 ? '骷髅' : val}`
+          });
+
+          slotG.appendChild(svgEl('circle', { r: 12.5, fill: 'transparent' }));
+          slotG.appendChild(svgEl('circle', {
+            r: 11.5, fill: 'rgba(255,255,255,0.16)', stroke: 'rgba(255,255,255,0.55)', 'stroke-width': '1.2', class: 'slot-hover'
+          }));
+          slotG.appendChild(svgEl('circle', {
+            id: `slot-active-${trait.key}-${i}`,
+            r: 12,
+            fill: 'rgba(255, 255, 255, 0.22)',
+            stroke: isStart ? '#bef23c' : '#fef08a',
+            'stroke-width': '2',
+            style: 'display: none;'
+          }));
+
+          if (i === 0) {
+            const skullWrap = svgEl('g', {
+              id: `slot-glyph-${trait.key}-0`,
+              transform: `rotate(${geom.numAngle.toFixed(2)}) scale(1.05)`,
+              style: 'color: #f3f0e8;',
+              filter: 'url(#text-glow)'
+            });
+            skullWrap.appendChild(svgEl('use', { href: '#skull-glyph' }));
+            slotG.appendChild(skullWrap);
+          } else {
+            slotG.appendChild(svgEl('text', {
+              id: `slot-glyph-${trait.key}-${i}`,
+              x: 0, y: 0.5,
+              'text-anchor': 'middle', 'dominant-baseline': 'central',
+              transform: `rotate(${geom.numAngle.toFixed(2)})`,
+              fill: isStart ? '#c4f83c' : '#f7f5ee',
+              'font-size': isStart ? '18.5' : '16.5',
+              'font-weight': '900',
+              filter: isStart ? 'url(#green-glow)' : 'url(#text-glow)'
+            }, String(val)));
+          }
+
+          slotG.addEventListener('click', () => setTraitSlot(trait.key, i));
+          slotG.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setTraitSlot(trait.key, i);
+            }
+          });
+          tracksLayer.appendChild(slotG);
+        }
+      }
+    }
+
+    function renderStepperGrid() {
+      const char = getChar();
+      const stats = getStats();
+      const grid = document.getElementById('stepper-grid');
+      grid.innerHTML = '';
+
+      for (const trait of TRAITS) {
+        const trackDef = char.tracks[trait.key];
+        const idx = stats[trait.key];
+        const val = trackDef.values[idx];
+        const startIdx = trackDef.start;
+        const diff = idx - startIdx;
+        const isSkull = idx === 0;
+
+        let diffLabel = '初始值';
+        let diffClass = '';
+        if (diff > 0) { diffLabel = `+${diff} 格`; diffClass = ' pos'; }
+        else if (diff < 0) { diffLabel = `${diff} 格`; diffClass = ' neg'; }
+
+        const miniSlotsHtml = trackDef.values.map((v, i) => {
+          const cls = `mini-slot${i === idx ? ' active' : (i === startIdx ? ' start' : '')}`;
+          const label = i === 0 ? '💀' : v;
+          return `<button type="button" class="${cls}" data-mini-trait="${trait.key}" data-mini-idx="${i}" title="跳至第 ${i} 格${i === 0 ? '（骷髅）' : `（数值 ${v}）`}">${label}</button>`;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'trait-card';
+        card.innerHTML = `
+          <div class="trait-head">
+            <div class="trait-head-row">
+              <div class="trait-title-wrap">
+                <span class="trait-cn">${trait.cn}</span>
+                <span class="trait-en">${trait.en}</span>
+              </div>
+              <span class="trait-diff${diffClass}">${diffLabel}</span>
+            </div>
+            <div class="trait-meta">${trait.group} · ${isSkull ? '骷髅格' : `距骷髅 ${idx} 格`}</div>
+          </div>
+
+          <div class="stepper-row">
+            <button type="button" id="btn-dec-${trait.key}" class="step-btn" aria-label="降低${trait.cn}" ${idx <= 0 ? 'disabled' : ''}>−</button>
+            <div class="val-readout">
+              <span class="val-big">${isSkull ? '💀' : val}</span>
+              <span class="val-unit">${isSkull ? '骷髅格' : `${val} 颗骰`}</span>
+            </div>
+            <button type="button" id="btn-inc-${trait.key}" class="step-btn" aria-label="提高${trait.cn}" ${idx >= 8 ? 'disabled' : ''}>+</button>
+          </div>
+
+          <div class="mini-track">${miniSlotsHtml}</div>
+        `;
+
+        card.querySelector(`#btn-dec-${trait.key}`).addEventListener('click', () => stepTrait(trait.key, -1));
+        card.querySelector(`#btn-inc-${trait.key}`).addEventListener('click', () => stepTrait(trait.key, 1));
+        card.querySelectorAll('[data-mini-trait]').forEach(btn => {
+          btn.addEventListener('click', () => setTraitSlot(btn.dataset.miniTrait, Number(btn.dataset.miniIdx)));
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    function renderDossier() {
+      const char = getChar();
+      document.getElementById('dossier-content').innerHTML = `
+        <div class="dossier-item">
+          <div class="dossier-k">年龄 / 身高</div>
+          <div class="dossier-v">${char.age} 岁 · ${char.height}</div>
+        </div>
+        <div class="dossier-item">
+          <div class="dossier-k">体重</div>
+          <div class="dossier-v">${char.weight}</div>
+        </div>
+        <div class="dossier-item">
+          <div class="dossier-k">生日</div>
+          <div class="dossier-v">${char.birthdayCn} (${char.birthdayEn})</div>
+        </div>
+        <div class="dossier-item">
+          <div class="dossier-k">爱好</div>
+          <div class="dossier-v">${char.hobbiesCn}</div>
+        </div>
+      `;
+    }
+
+    function updateDynamicUI(refreshStrip = true) {
+      const stats = getStats();
+      for (const trait of TRAITS) {
+        const curIdx = stats[trait.key];
+        for (let i = 0; i < 9; i++) {
+          const ring = document.getElementById(`slot-active-${trait.key}-${i}`);
+          if (ring) ring.style.display = i === curIdx ? 'inline' : 'none';
+        }
+      }
+      document.getElementById('btn-undo').disabled = state.history.length === 0;
+      renderStepperGrid();
+      if (refreshStrip) renderCharacterStrip();
+    }
+
+    function renderFullCharacter(instantClips = false) {
+      renderCharacterStrip();
+      renderPentagonCard();
+      renderDossier();
+      updateDynamicUI(false);
+      animateClipsToTarget(instantClips);
+    }
+
+    function syncSoundButton() {
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !state.soundOn);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', state.soundOn);
+    }
+
+    document.getElementById('btn-flip').addEventListener('click', () => selectCharacter(getChar().pairId, true));
+
+    document.getElementById('btn-card-lang').addEventListener('click', () => {
+      state.cardLang = state.cardLang === 'en' ? 'cn' : 'en';
+      document.getElementById('btn-card-lang').textContent = state.cardLang === 'en' ? '卡面: EN' : '卡面: 中文';
+      persistState();
+      renderPentagonCard();
+      updateDynamicUI(false);
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      persistState();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      syncSoundButton();
+      persistState();
+      if (state.soundOn) playClick(620);
+    });
+
+    document.getElementById('btn-undo').addEventListener('click', undoLast);
+    document.getElementById('btn-reset').addEventListener('click', resetCurrentCharacter);
+
+    // Boot
+    applyTheme();
+    document.getElementById('btn-card-lang').textContent = state.cardLang === 'en' ? '卡面: EN' : '卡面: 中文';
+    syncSoundButton();
+    initPentagonBase();
+    renderFullCharacter(true);
+  </script>
+</body>
+</html>
